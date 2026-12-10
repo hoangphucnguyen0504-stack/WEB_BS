@@ -322,7 +322,7 @@ export function SiteFooter() {
       .catch(() => { });
   }, []);
 
-  const hotline = settings.hotline || '0901 888 686';
+  const hotline = settings.hotline?.trim() ?? '';
   const hotlineNumber = hotline.replace(/[\s().-]/g, '');
   const zaloNumber = (settings.zalo || '').replace(/[\s().-]/g, '');
   const hasHotline = /^[+]?[0-9]{8,15}$/.test(hotlineNumber);
@@ -381,7 +381,7 @@ export function SiteFooter() {
 
       <div className="wrap footerBottom">
         <span>© 2026 {settings.siteName || 'Kho Biển Số Đẹp'}. Múi giờ Việt Nam (Asia/Ho_Chi_Minh).</span>
-        <span>Hotline: {hotline}</span>
+        {hasHotline && <span>Hotline: {hotline}</span>}
       </div>
       {loadedSettings && settings.floatingContactEnabled !== 'false' && (hasHotline || hasZalo || facebookUrl || tiktokUrl) && (
         <details className="floatingContact">
