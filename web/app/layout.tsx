@@ -14,7 +14,7 @@ const beVietnamPro = Be_Vietnam_Pro({
 });
 
 export const metadata: Metadata = {
-  title: 'Kho Biển Số Đẹp | Chọn biển số theo phong cách của bạn',
+  title: 'Biển số xe đẹp - nâng tầm giá trị xe của bạn',
   description: 'Tra cứu kho biển số ô tô, xe máy. Giá minh bạch, tư vấn tận tâm và hỗ trợ thủ tục theo quy định.',
 };
 
