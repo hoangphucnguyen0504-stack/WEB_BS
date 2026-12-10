@@ -1,0 +1,65 @@
+.comparePage {
+  padding: 32px 0 72px;
+  min-height: 75dvh;
+}
+
+.compareTableWrap {
+  margin-top: 24px;
+  overflow-x: auto;
+  border: 1px solid var(--kbs-border-strong);
+  border-radius: var(--kbs-radius-md);
+  background: var(--kbs-surface);
+  box-shadow: var(--kbs-shadow-sm);
+}
+
+.compareTable {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  min-width: 600px;
+}
+
+.compareTable thead th {
+  padding: 16px;
+  background: var(--kbs-obsidian);
+  color: var(--kbs-gold-bright);
+  font-family: var(--font-body);
+  font-size: 18px;
+  font-weight: 700;
+  border-bottom: 1px solid var(--kbs-border);
+}
+
+.compareTable thead th:first-child {
+  color: #ffffff;
+  font-family: var(--font-body);
+  font-size: 14px;
+  width: 190px;
+}
+
+.compareTable tbody th[scope='row'] {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--kbs-border);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--kbs-muted);
+  background: inherit;
+}
+
+.compareTable tbody td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--kbs-border);
+  font-size: 14.5px;
+  color: var(--kbs-ink);
+}
+
+.compareTable tbody tr:nth-child(even) {
+  background: var(--kbs-bg);
+}
+
+.compareTable tbody td a {
+  color: var(--kbs-crimson);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}

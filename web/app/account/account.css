@@ -1,0 +1,175 @@
+.accountShell {
+  min-height: 100dvh;
+  background: var(--kbs-bg);
+  display: flex;
+  flex-direction: column;
+}
+
+.accountBox {
+  padding: 32px 0 64px;
+  flex: 1;
+}
+
+.accountHeaderCard {
+  background: var(--kbs-surface);
+  border: 1px solid var(--kbs-border);
+  border-radius: var(--kbs-radius-md);
+  padding: 22px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.accountHeaderCard h1 {
+  font-size: 28px;
+  margin: 6px 0 2px;
+}
+
+.accountTabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+
+.accountTabBtn {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--kbs-border-strong);
+  background: var(--kbs-surface);
+  color: var(--kbs-ink);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.accountTabBtnActive {
+  background: var(--kbs-obsidian);
+  border-color: var(--kbs-obsidian);
+  color: #ffffff;
+}
+
+.accountFormCard {
+  width: min(440px, calc(100% - 32px));
+  margin: 56px auto;
+  padding: 30px;
+  background: var(--kbs-surface);
+  border: 1px solid var(--kbs-border);
+  border-radius: var(--kbs-radius-lg);
+  box-shadow: var(--kbs-shadow-md);
+  display: grid;
+  gap: 16px;
+}
+
+.accountSettingsCard {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
+}
+
+.accountSettingsCard h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.accountPasswordCard {
+  max-width: 540px;
+}
+
+.accountProfileDetails {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+
+.accountProfileDetails div {
+  display: grid;
+  gap: 4px;
+}
+
+.accountProfileDetails dt {
+  color: var(--kbs-muted);
+  font-size: 13px;
+}
+
+.accountProfileDetails dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.accountFormCard h1 {
+  font-size: 30px;
+  margin: 4px 0 0;
+}
+
+.favoriteGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.favoriteItem {
+  background: var(--kbs-surface);
+  padding: 18px;
+  border: 1px solid var(--kbs-border);
+  border-radius: var(--kbs-radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.favoriteItem b {
+  display: block;
+  font-family: var(--font-body);
+  font-size: 22px;
+  color: var(--kbs-obsidian);
+}
+
+.favoriteItem small {
+  display: block;
+  color: var(--kbs-muted);
+  font-size: 13.5px;
+}
+
+.favoriteRemoveBtn {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--kbs-border-strong);
+  border-radius: var(--kbs-radius-sm);
+  background: var(--kbs-surface-muted);
+  color: var(--kbs-crimson);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.accountRowCard {
+  background: var(--kbs-surface);
+  padding: 16px 18px;
+  border-radius: var(--kbs-radius-md);
+  border: 1px solid var(--kbs-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.statusPill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--kbs-gold-soft);
+  color: var(--kbs-gold-text);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.statusPill[data-status="CANCELLED"] {
+  background: var(--kbs-surface-muted);
+  color: var(--kbs-crimson);
+}

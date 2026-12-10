@@ -1,0 +1,9 @@
+.generatedPlate {
+  width: 100%;
+  max-width: 560px;
+  height: auto;
+  display: block;
+  box-shadow: var(--kbs-shadow-md);
+  border-radius: var(--kbs-radius-md);
+  border: 1px solid var(--kbs-border);
+}

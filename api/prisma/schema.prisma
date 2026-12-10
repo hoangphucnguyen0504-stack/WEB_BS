@@ -1,0 +1,845 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum PlateStatus {
+  AVAILABLE
+  RESERVED
+  CONSULTING
+  TRANSACTING
+  SOLD
+  HIDDEN
+}
+
+enum ConsultationStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  CLOSED
+  SPAM
+}
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum TransactionStatus {
+  DRAFT
+  DOCUMENT_REVIEW
+  DEPOSITED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum ListingStatus {
+  DRAFT
+  SCHEDULED
+  PUBLISHED
+  HIDDEN
+}
+
+enum PostStatus {
+  DRAFT
+  SCHEDULED
+  PUBLISHED
+  HIDDEN
+}
+
+model LicensePlate {
+  id               String               @id @default(cuid())
+  slug             String               @unique @db.VarChar(180)
+  sku              String               @unique @db.VarChar(64)
+  number           String               @db.VarChar(32)
+  normalizedNumber String               @db.VarChar(32)
+  series           String?              @db.VarChar(8)
+  digitSum         Int                  @default(0)
+  digitKnots       Int                  @default(0)
+  provinceCode     String               @db.VarChar(8)
+  province         String               @db.VarChar(80)
+  vehicleType      String               @db.VarChar(24)
+  price            Decimal              @db.Decimal(15, 0)
+  originalPrice    Decimal?             @db.Decimal(15, 0)
+  internalPrice    Decimal?             @db.Decimal(15, 0)
+  status           PlateStatus          @default(AVAILABLE)
+  published        Boolean              @default(false)
+  vip              Boolean              @default(false)
+  featured         Boolean              @default(false)
+  originInfo       String?              @db.VarChar(255)
+  internalNotes    String?              @db.Text
+  assignedToId     String?
+  description      String?              @db.Text
+  descriptionHtml  String?              @db.MediumText
+  views            Int                  @default(0)
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  deletedAt        DateTime?
+  categories       PlateCategoryMap[]
+  priceHistory     PlatePriceHistory[]
+  statusHistory    PlateStatusHistory[]
+  images           PlateImage[]
+  documents        PlateDocument[]
+  favorites        Favorite[]
+  cartItems        CartItem[]
+  viewsHistory     PlateView[]
+  consultations    ConsultationRequest[]
+  transactions     Transaction[]
+  listings         PlateListing[]
+  soldArticle      SoldPlateArticle?
+
+  @@index([published, status, updatedAt])
+  @@index([status, deletedAt, vip, featured])
+  @@index([provinceCode, vehicleType])
+  @@index([normalizedNumber])
+  @@index([series])
+  @@index([digitKnots])
+  @@index([price])
+  @@map("license_plates")
+}
+
+model SoldPlateArticle {
+  id          String       @id @default(cuid())
+  plateId     String       @unique
+  title       String       @db.VarChar(190)
+  content     String       @db.MediumText
+  visible     Boolean      @default(false)
+  publishedAt DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  plate       LicensePlate @relation(fields: [plateId], references: [id], onDelete: Cascade)
+
+  @@index([visible, publishedAt, id])
+  @@map("sold_plate_articles")
+}
+
+model PlateCategory {
+  id          String             @id @default(cuid())
+  slug        String             @unique @db.VarChar(80)
+  name        String             @db.VarChar(100)
+  description String?            @db.VarChar(255)
+  icon        String?            @db.VarChar(64)
+  sortOrder   Int                @default(0)
+  active      Boolean            @default(true)
+  parentId    String?
+  parent      PlateCategory?     @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children    PlateCategory[]    @relation("CategoryHierarchy")
+  maps        PlateCategoryMap[]
+
+  @@map("plate_categories")
+}
+
+model PlateCategoryMap {
+  plateId    String
+  categoryId String
+  plate      LicensePlate  @relation(fields: [plateId], references: [id], onDelete: Cascade)
+  category   PlateCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([plateId, categoryId])
+  @@map("plate_category_maps")
+}
+
+model ConsultationRequest {
+  id            String                @id @default(cuid())
+  name          String                @db.VarChar(120)
+  phone         String                @db.VarChar(24)
+  email         String?               @db.VarChar(190)
+  province      String?               @db.VarChar(80)
+  vehicleType   String?               @db.VarChar(24)
+  plateNumber   String?               @db.VarChar(32)
+  budgetRange   String?               @db.VarChar(80)
+  birthYear     Int?
+  contactMethod String?               @db.VarChar(40)
+  message       String?               @db.Text
+  status        ConsultationStatus    @default(NEW)
+  source        String                @default("DIRECT") @db.VarChar(32)
+  plateId       String?
+  assignedToId  String?
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+  customerId    String?
+  customer      Customer?             @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  plate         LicensePlate?         @relation(fields: [plateId], references: [id], onDelete: SetNull)
+  assignedTo    User?                 @relation("AssignedConsultations", fields: [assignedToId], references: [id], onDelete: SetNull)
+  histories     ConsultationHistory[]
+  transactions  Transaction[]
+
+  @@index([status, createdAt])
+  @@index([plateId])
+  @@map("consultation_requests")
+}
+
+model User {
+  id                    String                @id @default(cuid())
+  email                 String                @unique @db.VarChar(190)
+  phone                 String?               @unique @db.VarChar(24)
+  fullName              String                @db.VarChar(120)
+  passwordHash          String                @db.VarChar(255)
+  status                UserStatus            @default(ACTIVE)
+  twoFactorEnabled      Boolean               @default(false)
+  twoFactorSecret       String?               @db.VarChar(128)
+  resetTokenHash        String?               @db.Char(64)
+  resetTokenExpires     DateTime?
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
+  roles                 UserRole[]
+  refreshTokens         RefreshToken[]
+  assignedConsultations ConsultationRequest[] @relation("AssignedConsultations")
+  activities            ActivityLog[]
+  customer              Customer?
+  favorites             Favorite[]
+  cartItems             CartItem[]
+  plateViews            PlateView[]
+  searchHistories       SearchHistory[]
+  notifications         Notification[]
+  createdListings       PlateListing[]        @relation("ListingCreatedBy")
+  updatedListings       PlateListing[]        @relation("ListingUpdatedBy")
+  listingHistories      PlateListingHistory[] @relation("ListingHistoryAuthor")
+  createdPosts          Post[]                @relation("PostCreatedBy")
+  updatedPosts          Post[]                @relation("PostUpdatedBy")
+
+  @@map("users")
+}
+
+model Role {
+  id              String           @id @default(cuid())
+  slug            String           @unique @db.VarChar(64)
+  name            String           @db.VarChar(100)
+  userRoles       UserRole[]
+  rolePermissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id              String           @id @default(cuid())
+  key             String           @unique @db.VarChar(100)
+  rolePermissions RolePermission[]
+
+  @@map("permissions")
+}
+
+model UserRole {
+  userId String
+  roleId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@map("user_roles")
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique @db.Char(64)
+  userId    String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("refresh_tokens")
+}
+
+model PlatePriceHistory {
+  id          String       @id @default(cuid())
+  plateId     String
+  oldPrice    Decimal?     @db.Decimal(15, 0)
+  newPrice    Decimal      @db.Decimal(15, 0)
+  changedById String?
+  createdAt   DateTime     @default(now())
+  plate       LicensePlate @relation(fields: [plateId], references: [id], onDelete: Cascade)
+
+  @@index([plateId, createdAt])
+  @@map("plate_price_history")
+}
+
+model PlateStatusHistory {
+  id          String       @id @default(cuid())
+  plateId     String
+  fromStatus  PlateStatus?
+  toStatus    PlateStatus
+  note        String?      @db.VarChar(500)
+  changedById String?
+  createdAt   DateTime     @default(now())
+  plate       LicensePlate @relation(fields: [plateId], references: [id], onDelete: Cascade)
+
+  @@index([plateId, createdAt])
+  @@map("plate_status_history")
+}
+
+model Customer {
+  id            String                @id @default(cuid())
+  code          String?               @unique @db.VarChar(32)
+  name          String                @db.VarChar(120)
+  phone         String                @unique @db.VarChar(24)
+  email         String?               @db.VarChar(190)
+  province      String?               @db.VarChar(80)
+  source        String?               @db.VarChar(80)
+  budget        String?               @db.VarChar(80)
+  group         String?               @db.VarChar(80)
+  assignedToId  String?
+  status        String                @default("NEW") @db.VarChar(32)
+  notes         String?               @db.Text
+  userId        String?               @unique
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+  user          User?                 @relation(fields: [userId], references: [id], onDelete: SetNull)
+  consultations ConsultationRequest[]
+  transactions  Transaction[]
+  activities    CustomerActivity[]
+  tags          CustomerTag[]
+  noteItems     CustomerNote[]
+
+  @@map("customers")
+}
+
+model CustomerActivity {
+  id         String   @id @default(cuid())
+  customerId String
+  actorId    String?
+  kind       String   @db.VarChar(80)
+  note       String?  @db.Text
+  createdAt  DateTime @default(now())
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId, createdAt])
+  @@map("customer_activities")
+}
+
+model Favorite {
+  userId    String
+  plateId   String
+  createdAt DateTime     @default(now())
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plate     LicensePlate @relation(fields: [plateId], references: [id], onDelete: Cascade)
+
+  @@id([userId, plateId])
+  @@map("favorites")
+}
+
+model CartItem {
+  id         String       @id @default(cuid())
+  userId     String
+  plateId    String
+  addedPrice Decimal      @db.Decimal(15, 0)
+  selected   Boolean      @default(true)
+  note       String?      @db.VarChar(300)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plate      LicensePlate @relation(fields: [plateId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, plateId])
+  @@index([userId, createdAt])
+  @@index([plateId])
+  @@map("cart_items")
+}
+
+model PlateView {
+  id          String       @id @default(cuid())
+  plateId     String
+  visitorHash String?      @db.Char(64)
+  userId      String?
+  createdAt   DateTime     @default(now())
+  plate       LicensePlate @relation(fields: [plateId], references: [id], onDelete: Cascade)
+  user        User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([plateId, createdAt])
+  @@index([userId, createdAt])
+  @@map("plate_views")
+}
+
+model Transaction {
+  id               String               @id @default(cuid())
+  reference        String               @unique @db.VarChar(32)
+  plateId          String
+  customerId       String
+  consultationId   String?
+  status           TransactionStatus    @default(DRAFT)
+  salePrice        Decimal              @db.Decimal(15, 0)
+  depositAmount    Decimal              @default(0) @db.Decimal(15, 0)
+  paidAmount       Decimal              @default(0) @db.Decimal(15, 0)
+  remainingAmount  Decimal              @default(0) @db.Decimal(15, 0)
+  assignedToId     String?
+  legalVerified    Boolean              @default(false)
+  verificationNote String?              @db.Text
+  wasPublished     Boolean              @default(false)
+  notes            String?              @db.Text
+  completedAt      DateTime?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  plate            LicensePlate         @relation(fields: [plateId], references: [id])
+  customer         Customer             @relation(fields: [customerId], references: [id])
+  consultation     ConsultationRequest? @relation(fields: [consultationId], references: [id], onDelete: SetNull)
+  payments         Payment[]
+  deposits         Deposit[]
+  refunds          Refund[]
+  histories        TransactionHistory[]
+
+  @@index([status, createdAt])
+  @@index([plateId, status])
+  @@index([consultationId])
+  @@map("transactions")
+}
+
+model Payment {
+  id                String        @id @default(cuid())
+  transactionId     String
+  amount            Decimal       @db.Decimal(15, 0)
+  method            String        @default("BANK_TRANSFER") @db.VarChar(40)
+  status            PaymentStatus @default(PENDING)
+  providerReference String?       @unique @db.VarChar(120)
+  proofUrl          String?       @db.VarChar(500)
+  note              String?       @db.VarChar(500)
+  verifiedById      String?
+  verifiedAt        DateTime?
+  createdAt         DateTime      @default(now())
+  transaction       Transaction   @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@map("payments")
+}
+
+model TransactionHistory {
+  id            String             @id @default(cuid())
+  transactionId String
+  fromStatus    TransactionStatus?
+  toStatus      TransactionStatus
+  note          String?            @db.Text
+  changedById   String?
+  createdAt     DateTime           @default(now())
+  transaction   Transaction        @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@index([transactionId, createdAt])
+  @@map("transaction_histories")
+}
+
+model ActivityLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  action    String   @db.VarChar(100)
+  entity    String   @db.VarChar(100)
+  entityId  String?  @db.VarChar(64)
+  detail    Json?
+  createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([entity, entityId, createdAt])
+  @@map("activity_logs")
+}
+
+model PostCategory {
+  id          String  @id @default(cuid())
+  slug        String  @unique @db.VarChar(100)
+  name        String  @db.VarChar(120)
+  description String? @db.VarChar(300)
+  sortOrder   Int     @default(0)
+  active      Boolean @default(true)
+  posts       Post[]
+
+  @@map("post_categories")
+}
+
+model Post {
+  id              String        @id @default(cuid())
+  slug            String        @unique @db.VarChar(180)
+  title           String        @db.VarChar(200)
+  excerpt         String?       @db.VarChar(500)
+  content         String        @db.LongText
+  thumbnailUrl    String?       @db.VarChar(500)
+  ogImageUrl      String?       @db.VarChar(500)
+  tags            String?       @db.VarChar(255)
+  authorName      String?       @db.VarChar(120)
+  seoTitle        String?       @db.VarChar(200)
+  metaDescription String?       @db.VarChar(500)
+  views           Int           @default(0)
+  status          PostStatus    @default(DRAFT)
+  published       Boolean       @default(false)
+  featured        Boolean       @default(false)
+  sortOrder       Int           @default(0)
+  publishedAt     DateTime?
+  scheduledAt     DateTime?
+  categoryId      String?
+  createdById     String?
+  updatedById     String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  deletedAt       DateTime?
+  category        PostCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  createdBy       User?         @relation("PostCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy       User?         @relation("PostUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([status, deletedAt, featured, sortOrder, publishedAt])
+  @@index([published, createdAt])
+  @@map("posts")
+}
+
+model Banner {
+  id             String    @id @default(cuid())
+  title          String    @db.VarChar(180)
+  subtitle       String?   @db.VarChar(300)
+  ctaLabel       String?   @db.VarChar(80)
+  position       String    @default("HOME_TOP") @db.VarChar(32)
+  homeShelfId    String?   @db.VarChar(80)
+  shelfPlacement String?   @db.VarChar(16)
+  sizePreset     String?   @db.VarChar(24)
+  width          Int?
+  height         Int?
+  imageUrl       String    @db.VarChar(500)
+  mobileImageUrl String?   @db.VarChar(500)
+  linkUrl        String?   @db.VarChar(500)
+  active         Boolean   @default(false)
+  sortOrder      Int       @default(0)
+  startsAt       DateTime?
+  endsAt         DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([position, active, sortOrder])
+  @@index([position, homeShelfId, shelfPlacement, active, sortOrder])
+  @@map("banners")
+}
+
+model PlateListing {
+  id               String                @id @default(cuid())
+  plateId          String
+  slug             String                @unique @db.VarChar(180)
+  title            String                @db.VarChar(220)
+  summary          String?               @db.VarChar(500)
+  description      String?               @db.Text
+  coverImageUrl    String?               @db.VarChar(500)
+  status           ListingStatus         @default(DRAFT)
+  featured         Boolean               @default(false)
+  contactName      String?               @db.VarChar(120)
+  contactPhone     String?               @db.VarChar(32)
+  contactZalo      String?               @db.VarChar(32)
+  contactAddress   String?               @db.VarChar(300)
+  seoTitle         String?               @db.VarChar(220)
+  seoDescription   String?               @db.VarChar(400)
+  seoKeywords      String?               @db.VarChar(300)
+  publishedAt      DateTime?
+  expiresAt        DateTime?
+  views            Int                   @default(0)
+  createdById      String?
+  updatedById      String?
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+  deletedAt        DateTime?
+  plate            LicensePlate          @relation(fields: [plateId], references: [id], onDelete: Restrict)
+  createdBy        User?                 @relation("ListingCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy        User?                 @relation("ListingUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  histories        PlateListingHistory[]
+
+  @@index([status, deletedAt, featured, publishedAt])
+  @@index([plateId, deletedAt])
+  @@map("plate_listings")
+}
+
+model PlateListingHistory {
+  id           String         @id @default(cuid())
+  listingId    String
+  action       String         @db.VarChar(32)
+  fromStatus   ListingStatus?
+  toStatus     ListingStatus?
+  note         String?        @db.VarChar(500)
+  snapshotJson Json?
+  changedById  String?
+  createdAt    DateTime       @default(now())
+  listing      PlateListing   @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  changedBy    User?          @relation("ListingHistoryAuthor", fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([listingId, createdAt])
+  @@map("plate_listing_histories")
+}
+
+model Setting {
+  key       String   @id @db.VarChar(120)
+  value     Json
+  updatedAt DateTime @updatedAt
+
+  @@map("settings")
+}
+
+model ImportJob {
+  id           String   @id @default(cuid())
+  fileName     String   @db.VarChar(255)
+  status       String   @db.VarChar(24)
+  totalRows    Int      @default(0)
+  importedRows Int      @default(0)
+  errorRows    Int      @default(0)
+  errorsJson   Json?
+  createdById  String?
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("import_jobs")
+}
+
+model ExportJob {
+  id          String   @id @default(cuid())
+  fileName    String   @db.VarChar(255)
+  status      String   @db.VarChar(24)
+  totalRows   Int      @default(0)
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("export_jobs")
+}
+
+model Province {
+  id        String         @id @default(cuid())
+  name      String         @unique @db.VarChar(100)
+  slug      String         @unique @db.VarChar(100)
+  region    String         @default("NAM") @db.VarChar(24)
+  active    Boolean        @default(true)
+  sortOrder Int            @default(0)
+  codes     ProvinceCode[]
+
+  @@map("provinces")
+}
+
+model ProvinceCode {
+  id           String   @id @default(cuid())
+  provinceId   String
+  code         String   @unique @db.VarChar(16)
+  isHistorical Boolean  @default(false)
+  active       Boolean  @default(true)
+  note         String?  @db.VarChar(255)
+  province     Province @relation(fields: [provinceId], references: [id], onDelete: Cascade)
+
+  @@map("province_codes")
+}
+
+model VehicleType {
+  id     String  @id @default(cuid())
+  code   String  @unique @db.VarChar(24)
+  name   String  @db.VarChar(80)
+  active Boolean @default(true)
+
+  @@map("vehicle_types")
+}
+
+model PlateClassificationRule {
+  id          String  @id @default(cuid())
+  slug        String  @unique @db.VarChar(80)
+  name        String  @db.VarChar(100)
+  pattern     String  @db.VarChar(255)
+  description String? @db.VarChar(255)
+  priority    Int     @default(0)
+  active      Boolean @default(true)
+
+  @@map("plate_classification_rules")
+}
+
+model PlateImage {
+  id        String       @id @default(cuid())
+  plateId   String
+  url       String       @db.VarChar(500)
+  format    String       @default("SVG") @db.VarChar(16)
+  layout    String       @default("LONG") @db.VarChar(24)
+  isPrimary Boolean      @default(false)
+  createdAt DateTime     @default(now())
+  plate     LicensePlate @relation(fields: [plateId], references: [id], onDelete: Cascade)
+
+  @@map("plate_images")
+}
+
+model PlateDocument {
+  id         String       @id @default(cuid())
+  plateId    String
+  title      String       @db.VarChar(180)
+  fileUrl    String       @db.VarChar(500)
+  verified   Boolean      @default(false)
+  verifiedBy String?
+  createdAt  DateTime     @default(now())
+  plate      LicensePlate @relation(fields: [plateId], references: [id], onDelete: Cascade)
+
+  @@map("plate_documents")
+}
+
+model FengShuiRule {
+  id          String   @id @default(cuid())
+  key         String   @unique @db.VarChar(80)
+  category    String   @db.VarChar(40)
+  title       String   @db.VarChar(120)
+  element     String?  @db.VarChar(24)
+  weight      Int      @default(1)
+  description String   @db.Text
+  active      Boolean  @default(true)
+  updatedAt   DateTime @updatedAt
+
+  @@map("feng_shui_rules")
+}
+
+model CustomerTag {
+  id         String   @id @default(cuid())
+  customerId String
+  tag        String   @db.VarChar(60)
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@unique([customerId, tag])
+  @@map("customer_tags")
+}
+
+model CustomerNote {
+  id         String    @id @default(cuid())
+  customerId String
+  authorId   String?
+  content    String    @db.Text
+  remindAt   DateTime?
+  done       Boolean   @default(false)
+  createdAt  DateTime  @default(now())
+  customer   Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId, remindAt])
+  @@map("customer_notes")
+}
+
+model SearchHistory {
+  id        String   @id @default(cuid())
+  userId    String?
+  query     String   @db.VarChar(120)
+  filters   Json?
+  createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@map("search_histories")
+}
+
+model ConsultationHistory {
+  id             String              @id @default(cuid())
+  consultationId String
+  fromStatus     ConsultationStatus?
+  toStatus       ConsultationStatus
+  note           String?             @db.Text
+  changedById    String?
+  createdAt      DateTime            @default(now())
+  consultation   ConsultationRequest @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+
+  @@index([consultationId, createdAt])
+  @@map("consultation_histories")
+}
+
+model Deposit {
+  id            String      @id @default(cuid())
+  transactionId String
+  amount        Decimal     @db.Decimal(15, 0)
+  method        String      @default("BANK_TRANSFER") @db.VarChar(40)
+  status        String      @default("PENDING") @db.VarChar(24)
+  proofUrl      String?     @db.VarChar(500)
+  note          String?     @db.VarChar(500)
+  verifiedById  String?
+  verifiedAt    DateTime?
+  expiresAt     DateTime?
+  createdAt     DateTime    @default(now())
+  transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@map("deposits")
+}
+
+model Refund {
+  id            String      @id @default(cuid())
+  transactionId String
+  amount        Decimal     @db.Decimal(15, 0)
+  reason        String      @db.VarChar(500)
+  status        String      @default("PENDING") @db.VarChar(24)
+  processedById String?
+  processedAt   DateTime?
+  createdAt     DateTime    @default(now())
+  transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@map("refunds")
+}
+
+model Branch {
+  id        String  @id @default(cuid())
+  name      String  @db.VarChar(160)
+  address   String  @db.VarChar(300)
+  hotline   String  @db.VarChar(32)
+  email     String? @db.VarChar(190)
+  zalo      String? @db.VarChar(64)
+  hours     String? @db.VarChar(120)
+  mapUrl    String? @db.VarChar(500)
+  imageUrl  String? @db.VarChar(500)
+  manager   String? @db.VarChar(120)
+  active    Boolean @default(true)
+  sortOrder Int     @default(0)
+
+  @@map("branches")
+}
+
+model Menu {
+  id        String  @id @default(cuid())
+  label     String  @db.VarChar(80)
+  href      String  @db.VarChar(255)
+  location  String  @default("HEADER") @db.VarChar(24)
+  sortOrder Int     @default(0)
+  visible   Boolean @default(true)
+
+  @@map("menus")
+}
+
+model HomepageSection {
+  id        String  @id @default(cuid())
+  key       String  @unique @db.VarChar(80)
+  title     String  @db.VarChar(160)
+  subtitle  String? @db.VarChar(300)
+  config    Json?
+  sortOrder Int     @default(0)
+  visible   Boolean @default(true)
+
+  @@map("homepage_sections")
+}
+
+model Media {
+  id        String   @id @default(cuid())
+  fileName  String   @db.VarChar(255)
+  mimeType  String   @db.VarChar(100)
+  size      Int
+  url       String   @db.VarChar(500)
+  createdBy String?
+  createdAt DateTime @default(now())
+
+  @@map("media")
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String?
+  type      String   @db.VarChar(40)
+  title     String   @db.VarChar(180)
+  message   String   @db.VarChar(500)
+  linkUrl   String?  @db.VarChar(255)
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read, createdAt])
+  @@map("notifications")
+}
