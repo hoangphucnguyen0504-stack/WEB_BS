@@ -1021,7 +1021,7 @@ h2 {
 }
 
 .miniNumber {
-  font-size: min(28px, 9.5cqi);
+  font-size: min(32px, 12cqi);
   font-weight: 800;
   letter-spacing: 0.04em;
   margin: 5px 0 3px;
