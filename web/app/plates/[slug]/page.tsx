@@ -45,6 +45,17 @@ async function getPlate(slug: string): Promise<Plate | null> {
   }
 }
 
+async function getHotline(): Promise<string> {
+  try {
+    const response = await fetch(`${API}/public/settings`, { cache: 'no-store' });
+    if (!response.ok) return '';
+    const settings = await response.json();
+    return typeof settings.hotline === 'string' ? settings.hotline.trim() : '';
+  } catch {
+    return '';
+  }
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const plate = await getPlate(slug);
@@ -65,7 +76,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function PlateDetail({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const plate = await getPlate(slug);
+  const [plate, hotline] = await Promise.all([getPlate(slug), getHotline()]);
   if (!plate) notFound();
   const description = plate.description?.trim();
 
@@ -169,7 +180,7 @@ export default async function PlateDetail({ params }: { params: Promise<{ slug: 
               </p>
 
               {plate.status !== 'SOLD' && (
-                <PlateActionBar slug={slug} number={plate.number} price={plate.price} status={plate.status} />
+                <PlateActionBar slug={slug} number={plate.number} price={plate.price} status={plate.status} hotline={hotline} />
               )}
               <PlateFengShuiCard number={plate.number} />
 

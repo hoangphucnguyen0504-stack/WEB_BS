@@ -999,6 +999,7 @@ h2 {
 }
 
 .miniPlate {
+  container-type: inline-size;
   z-index: 1;
   background: linear-gradient(135deg, #ffffff 0%, #f3f1ea 100%);
   border: 2.5px solid var(--kbs-obsidian);
@@ -1017,11 +1018,11 @@ h2 {
 }
 
 .miniNumber {
-  font-size: clamp(20px, 2.2vw, 26px);
+  font-size: min(32px, 13cqi);
   font-weight: 800;
   letter-spacing: 0.04em;
   margin: 5px 0 3px;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   color: var(--kbs-obsidian);
 }
 

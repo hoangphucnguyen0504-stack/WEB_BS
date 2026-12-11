@@ -86,12 +86,14 @@ export function PlateActionBar({
   number,
   price,
   status,
+  hotline,
   consultationHref,
 }: {
   slug: string;
   number: string;
   price: string | number;
   status?: string;
+  hotline: string;
   consultationHref?: string;
 }) {
   const { hasPlate, addPlate } = useCart();
@@ -102,6 +104,7 @@ export function PlateActionBar({
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inCart = hasPlate(slug);
   const canCart = !status || status === 'AVAILABLE';
+  const hotlineNumber = hotline.replace(/[\s().-]/g, '');
 
   useEffect(() => {
     try {
@@ -187,10 +190,12 @@ export function PlateActionBar({
           <span>Gửi yêu cầu tư vấn</span>
           <ArrowRight size={16} aria-hidden="true" />
         </Link>
-        <a className="button navy" href="tel:0901888686">
-          <Phone size={15} aria-hidden="true" />
-          <span>Gọi 0901 888 686</span>
-        </a>
+        {/^[+]?[0-9]{8,15}$/.test(hotlineNumber) && (
+          <a className="button navy" href={`tel:${hotlineNumber}`}>
+            <Phone size={15} aria-hidden="true" />
+            <span>Gọi {hotline}</span>
+          </a>
+        )}
         <button type="button" className="button outline" onClick={() => void toggleFav()} aria-pressed={fav}>
           <Heart size={16} fill={fav ? 'currentColor' : 'none'} aria-hidden="true" />
           <span>{fav ? 'Đã yêu thích' : 'Yêu thích'}</span>
