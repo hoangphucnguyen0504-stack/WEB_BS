@@ -1000,12 +1000,15 @@ h2 {
 
 .miniPlate {
   container-type: inline-size;
+  display: grid;
+  align-content: center;
   z-index: 1;
   background: linear-gradient(135deg, #ffffff 0%, #f3f1ea 100%);
   border: 2.5px solid var(--kbs-obsidian);
   width: 84%;
   max-width: 260px;
-  padding: 10px 14px;
+  aspect-ratio: 2 / 1;
+  padding-inline: 5%;
   border-radius: 8px;
   box-shadow: 0 10px 22px rgba(20, 20, 19, 0.12);
   text-align: center;
@@ -1018,11 +1021,11 @@ h2 {
 }
 
 .miniNumber {
-  font-size: min(32px, 13cqi);
+  font-size: min(28px, 9.5cqi);
   font-weight: 800;
   letter-spacing: 0.04em;
   margin: 5px 0 3px;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
   color: var(--kbs-obsidian);
 }
 
